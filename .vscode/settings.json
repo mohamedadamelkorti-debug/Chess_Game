@@ -1,6 +1,6 @@
 {
     "terminal.integrated.defaultProfile.windows": "PowerShell",
     "code-runner.executorMap": {
-        "c": "cd $dir && gcc FPC.c Chess_Fcts.c -o Jeu_d'Échecs.exe && .\\Jeu_d'Échecs.exe"
+        "c": "cd $dir && gcc FPC.c Chess_Fcts.c -o Chess_Game.exe && .\\Chess_Game.exe"
     }
 }
