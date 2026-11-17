@@ -51,3 +51,35 @@ void afficher_plateau(char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU])
     }
     printf("     a b c d e f g h\n\n");
 }
+
+int estPiece(char piece)
+{
+    if (piece == 'K' || piece == 'k' ||
+        piece == 'Q' || piece == 'q' ||
+        piece == 'R' || piece == 'r' ||
+        piece == 'B' || piece == 'b' ||
+        piece == 'N' || piece == 'n' ||
+        piece == 'P' || piece == 'p')
+    {
+        return 1;
+    }
+    return 0;
+}
+
+int estBlanc(char piece)
+{
+    if (piece >= 'A' && piece <= 'Z' && estPiece(piece))
+    {
+        return 1;
+    }
+    return 0;
+}
+
+int estNoir(char piece)
+{
+    if (piece >= 'a' && piece <= 'z' && estPiece(piece))
+    {
+        return 1;
+    }
+    return 0;
+}

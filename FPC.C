@@ -5,7 +5,7 @@ int main()
 {
     char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU];
     initialiser_plateau(plateau);
-    printf("-=-=-=-=- Jeu Echecs -=-=-=-=-");
+    printf("-=-=-=- Jeu Echecs -=-=-=-\n");
     afficher_plateau(plateau);
     return 0;
 }
