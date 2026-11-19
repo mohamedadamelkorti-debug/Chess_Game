@@ -13,6 +13,7 @@
     .     : Case vide.
 */
 
+/* Etape 1 : Intialisation et Affichage */
 void initialiser_plateau(char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU])
 {
     char pst_initiale[TAILLE_PLATEAU][TAILLE_PLATEAU + 1] =
@@ -52,6 +53,7 @@ void afficher_plateau(char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU])
     printf("     a b c d e f g h\n\n");
 }
 
+/* Etape 2 : Ensemble des tests */
 int estPiece(char piece)
 {
     if (piece == 'K' || piece == 'k' ||
@@ -82,4 +84,140 @@ int estNoir(char piece)
         return 1;
     }
     return 0;
+}
+
+int estInclu(
+    int ligne_depart,
+    int colonne_depart,
+    int ligne_arrivee,
+    int colonne_arrivee)
+{
+    if (ligne_depart < 0 || ligne_depart >= TAILLE_PLATEAU ||
+        colonne_depart < 0 || colonne_depart >= TAILLE_PLATEAU ||
+        ligne_arrivee < 0 || ligne_arrivee >= TAILLE_PLATEAU ||
+        colonne_arrivee < 0 || colonne_arrivee >= TAILLE_PLATEAU)
+    {
+        return 0;
+    }
+    return 1;
+}
+
+/* Etape 3 : Ensemble des mouvements des pieces */
+int mouvement_pion(
+    char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU],
+    int ligne_depart,
+    int colonne_depart,
+    int ligne_arrivee,
+    int colonne_arrivee)
+{
+    char pion, destination;
+    int direction, ligne_initiale;
+    if (!estInclu(ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee))
+        return 0;
+    pion = plateau[ligne_depart][colonne_depart];
+    destination = plateau[ligne_arrivee][colonne_arrivee];
+    if (pion != 'P' && pion != 'p')
+    {
+        return 0;
+    }
+    if (pion == 'P')
+    {
+        direction = -1;
+        ligne_initiale = 6;
+    }
+    else
+    {
+        direction = 1;
+        ligne_initiale = 1;
+    }
+    if ((pion == 'P' && estBlanc(destination)) ||
+        (pion == 'p' && estNoir(destination)))
+    {
+        return 0;
+    }
+    if (colonne_depart == colonne_arrivee)
+    {
+        if (destination != CASE_VIDE)
+        {
+            return 0;
+        }
+        if (ligne_arrivee == ligne_depart + direction)
+        {
+            return 1;
+        }
+        if (ligne_depart == ligne_initiale &&
+            ligne_arrivee == ligne_depart + (2 * direction) &&
+            plateau[ligne_depart + direction][colonne_depart] == CASE_VIDE)
+        {
+            return 1;
+        }
+    }
+    if ((colonne_arrivee == colonne_depart - 1 ||
+         colonne_arrivee == colonne_depart + 1) &&
+        ligne_arrivee == ligne_depart + direction &&
+        destination != CASE_VIDE)
+    {
+        if ((pion == 'P' && estNoir(destination)) ||
+            (pion == 'p' && estBlanc(destination)))
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int mouvement_Tour(char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU], int ligne_depart, int colonne_depart, int ligne_arrivee, int colonne_arrivee)
+{
+    char tour, destination;
+    int direction;
+    if (!estInclu(ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee))
+        return 0;
+    tour = plateau[ligne_depart][colonne_depart];
+    destination = plateau[ligne_arrivee][colonne_arrivee];
+    if (tour != 'R' && tour != 'r')
+    {
+        return 0;
+    }
+    if (colonne_arrivee == colonne_depart && ligne_arrivee == ligne_depart)
+    {
+        return 0;
+    }
+    if (colonne_arrivee == colonne_depart)
+    {
+        if (ligne_arrivee > ligne_depart)
+            direction = 1;
+        else
+            direction = -1;
+        for (int i = ligne_depart + direction; i != ligne_arrivee; i += direction)
+        {
+            if (plateau[i][colonne_arrivee] != CASE_VIDE)
+            {
+                return 0;
+            }
+        }
+    }
+    else if (ligne_arrivee == ligne_depart)
+    {
+        if (colonne_arrivee > colonne_depart)
+            direction = 1;
+        else
+            direction = -1;
+        for (int i = colonne_depart + direction; i != colonne_arrivee; i += direction)
+        {
+            if (plateau[ligne_arrivee][i] != CASE_VIDE)
+            {
+                return 0;
+            }
+        }
+    }
+    else
+    {
+        return 0;
+    }
+    if ((tour == 'R' && estBlanc(destination)) ||
+        (tour == 'r' && estNoir(destination)))
+    {
+        return 0;
+    }
+    return 1;
 }
