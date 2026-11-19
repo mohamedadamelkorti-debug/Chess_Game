@@ -1,4 +1,6 @@
 #include <stdio.h>
+#include <math.h>
+#include <stdlib.h>
 #include "Chess__Fcts.h"
 
 /* Majuscule --> Piece Blanche */
@@ -216,6 +218,85 @@ int mouvement_Tour(char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU], int ligne_depar
     }
     if ((tour == 'R' && estBlanc(destination)) ||
         (tour == 'r' && estNoir(destination)))
+    {
+        return 0;
+    }
+    return 1;
+}
+
+int mouvement_Fou(char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU], int ligne_depart, int colonne_depart, int ligne_arrivee, int colonne_arrivee)
+{
+    char fou, destination;
+    int ligne_direction, colonne_direction;
+    if (!estInclu(ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee))
+        return 0;
+    fou = plateau[ligne_depart][colonne_depart];
+    destination = plateau[ligne_arrivee][colonne_arrivee];
+    if (fou != 'B' && fou != 'b')
+    {
+        return 0;
+    }
+    if (colonne_arrivee == colonne_depart ||
+        ligne_arrivee == ligne_depart)
+    {
+        return 0;
+    }
+    if (abs(ligne_arrivee - ligne_depart) != abs(colonne_arrivee - colonne_depart))
+        return 0;
+    if (ligne_arrivee < ligne_depart && colonne_arrivee > colonne_depart)
+    {
+        ligne_direction = -1;
+        colonne_direction = 1;
+        for (int i = ligne_depart + ligne_direction, j = colonne_depart + colonne_direction;
+             i != ligne_arrivee || j != colonne_arrivee; i += ligne_direction, j += colonne_direction)
+        {
+            if (plateau[i][j] != CASE_VIDE)
+            {
+                return 0;
+            }
+        }
+    }
+    else if (ligne_arrivee < ligne_depart && colonne_arrivee < colonne_depart)
+    {
+        ligne_direction = -1;
+        colonne_direction = -1;
+        for (int i = ligne_depart + ligne_direction, j = colonne_depart + colonne_direction;
+             i != ligne_arrivee || j != colonne_arrivee; i += ligne_direction, j += colonne_direction)
+        {
+            if (plateau[i][j] != CASE_VIDE)
+            {
+                return 0;
+            }
+        }
+    }
+    else if (ligne_arrivee > ligne_depart && colonne_arrivee > colonne_depart)
+    {
+        ligne_direction = 1;
+        colonne_direction = 1;
+        for (int i = ligne_depart + ligne_direction, j = colonne_depart + colonne_direction;
+             i != ligne_arrivee || j != colonne_arrivee; i += ligne_direction, j += colonne_direction)
+        {
+            if (plateau[i][j] != CASE_VIDE)
+            {
+                return 0;
+            }
+        }
+    }
+    else if (ligne_arrivee > ligne_depart && colonne_arrivee < colonne_depart)
+    {
+        ligne_direction = 1;
+        colonne_direction = -1;
+        for (int i = ligne_depart + ligne_direction, j = colonne_depart + colonne_direction;
+             i != ligne_arrivee || j != colonne_arrivee; i += ligne_direction, j += colonne_direction)
+        {
+            if (plateau[i][j] != CASE_VIDE)
+            {
+                return 0;
+            }
+        }
+    }
+    if ((fou == 'B' && estBlanc(destination)) ||
+        (fou == 'b' && estNoir(destination)))
     {
         return 0;
     }
