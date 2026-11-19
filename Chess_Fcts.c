@@ -302,3 +302,136 @@ int mouvement_Fou(char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU], int ligne_depart
     }
     return 1;
 }
+
+int mouvement_Cavalier(char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU], int ligne_depart, int colonne_depart, int ligne_arrivee, int colonne_arrivee)
+{
+    char cavalier, destination;
+    if (!estInclu(ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee))
+        return 0;
+    cavalier = plateau[ligne_depart][colonne_depart];
+    destination = plateau[ligne_arrivee][colonne_arrivee];
+    if (cavalier != 'N' && cavalier != 'n')
+    {
+        return 0;
+    }
+    if ((abs(ligne_arrivee - ligne_depart) != 1 || abs(colonne_arrivee - colonne_depart) != 2) &&
+        (abs(ligne_arrivee - ligne_depart) != 2 || abs(colonne_arrivee - colonne_depart) != 1))
+    {
+        return 0;
+    }
+    if ((cavalier == 'n' && estNoir(destination)) ||
+        (cavalier == 'N' && estBlanc(destination)))
+    {
+        return 0;
+    }
+    return 1;
+}
+
+int mouvement_Dame(char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU], int ligne_depart, int colonne_depart, int ligne_arrivee, int colonne_arrivee)
+{
+    char dame, destination;
+    int direction, ligne_direction, colonne_direction;
+    if (!estInclu(ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee))
+        return 0;
+    dame = plateau[ligne_depart][colonne_depart];
+    destination = plateau[ligne_arrivee][colonne_arrivee];
+    if (dame != 'Q' && dame != 'q')
+    {
+        return 0;
+    }
+    if (colonne_arrivee == colonne_depart && ligne_arrivee == ligne_depart)
+    {
+        return 0;
+    }
+    if (colonne_arrivee == colonne_depart)
+    {
+        if (ligne_arrivee > ligne_depart)
+            direction = 1;
+        else
+            direction = -1;
+        for (int i = ligne_depart + direction; i != ligne_arrivee; i += direction)
+        {
+            if (plateau[i][colonne_arrivee] != CASE_VIDE)
+            {
+                return 0;
+            }
+        }
+    }
+    else if (ligne_arrivee == ligne_depart)
+    {
+        if (colonne_arrivee > colonne_depart)
+            direction = 1;
+        else
+            direction = -1;
+        for (int i = colonne_depart + direction; i != colonne_arrivee; i += direction)
+        {
+            if (plateau[ligne_arrivee][i] != CASE_VIDE)
+            {
+                return 0;
+            }
+        }
+    }
+    if (colonne_arrivee != colonne_depart && ligne_arrivee != ligne_depart)
+    {
+        if (abs(ligne_arrivee - ligne_depart) != abs(colonne_arrivee - colonne_depart))
+            return 0;
+        if (ligne_arrivee < ligne_depart && colonne_arrivee > colonne_depart)
+        {
+            ligne_direction = -1;
+            colonne_direction = 1;
+            for (int i = ligne_depart + ligne_direction, j = colonne_depart + colonne_direction;
+                 i != ligne_arrivee || j != colonne_arrivee; i += ligne_direction, j += colonne_direction)
+            {
+                if (plateau[i][j] != CASE_VIDE)
+                {
+                    return 0;
+                }
+            }
+        }
+        else if (ligne_arrivee < ligne_depart && colonne_arrivee < colonne_depart)
+        {
+            ligne_direction = -1;
+            colonne_direction = -1;
+            for (int i = ligne_depart + ligne_direction, j = colonne_depart + colonne_direction;
+                 i != ligne_arrivee || j != colonne_arrivee; i += ligne_direction, j += colonne_direction)
+            {
+                if (plateau[i][j] != CASE_VIDE)
+                {
+                    return 0;
+                }
+            }
+        }
+        else if (ligne_arrivee > ligne_depart && colonne_arrivee > colonne_depart)
+        {
+            ligne_direction = 1;
+            colonne_direction = 1;
+            for (int i = ligne_depart + ligne_direction, j = colonne_depart + colonne_direction;
+                 i != ligne_arrivee || j != colonne_arrivee; i += ligne_direction, j += colonne_direction)
+            {
+                if (plateau[i][j] != CASE_VIDE)
+                {
+                    return 0;
+                }
+            }
+        }
+        else if (ligne_arrivee > ligne_depart && colonne_arrivee < colonne_depart)
+        {
+            ligne_direction = 1;
+            colonne_direction = -1;
+            for (int i = ligne_depart + ligne_direction, j = colonne_depart + colonne_direction;
+                 i != ligne_arrivee || j != colonne_arrivee; i += ligne_direction, j += colonne_direction)
+            {
+                if (plateau[i][j] != CASE_VIDE)
+                {
+                    return 0;
+                }
+            }
+        }
+    }
+    if ((dame == 'q' && estNoir(destination)) ||
+        (dame == 'Q' && estBlanc(destination)))
+    {
+        return 0;
+    }
+    return 1;
+}
