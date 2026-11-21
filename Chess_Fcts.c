@@ -435,3 +435,32 @@ int mouvement_Dame(char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU], int ligne_depar
     }
     return 1;
 }
+
+int mouvement_Roi(char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU], int ligne_depart, int colonne_depart, int ligne_arrivee, int colonne_arrivee)
+{
+    char roi, destination;
+    if (!estInclu(ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee))
+        return 0;
+    roi = plateau[ligne_depart][colonne_depart];
+    destination = plateau[ligne_arrivee][colonne_arrivee];
+    if (roi != 'K' && roi != 'k')
+    {
+        return 0;
+    }
+    if ((abs(ligne_arrivee - ligne_depart) == 0 && abs(colonne_arrivee - colonne_depart) == 0) ||
+        (abs(ligne_arrivee - ligne_depart) > 1 || abs(colonne_arrivee - colonne_depart) > 1))
+    {
+        return 0;
+    }
+    if ((roi == 'k' && estNoir(destination)) ||
+        (roi == 'K' && estBlanc(destination)))
+    {
+        return 0;
+    }
+    return 1;
+}
+
+/* Etape 5 : Movements speciaux */
+int peutRoquer(Jeu *partie, int cote)
+{
+}
