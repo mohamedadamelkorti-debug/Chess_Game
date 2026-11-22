@@ -3,9 +3,8 @@
 
 int main()
 {
-    char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU];
-    initialiser_plateau(plateau);
-    printf("-=-=-=- Jeu Echecs -=-=-=-\n");
-    afficher_plateau(plateau);
+    Jeu *partie;
+    intialisation_jeu(partie);
+    afficher_scores(partie);
     return 0;
 }
