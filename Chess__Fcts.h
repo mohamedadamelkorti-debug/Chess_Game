@@ -68,6 +68,12 @@ void afficher_scores(Jeu *partie);
 int deplacement(Jeu *partie, int ligne_depart, int colonne_depart, int ligne_arrivee, int colonne_arrivee);
 int estAttaque(char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU],
                int ligne_depart, int colonne_depart, int ligne_arrivee, int colonne_arrivee, int couleur_adversaire);
+int check(Jeu *partie, int couleur);
+int mouvementSecurise(Jeu *partie,
+                      int ligne_depart, int colonne_depart,
+                      int ligne_arrivee, int colonne_arrivee);
+int echecEtMat(Jeu *partie, int couleur);
 int peutRoquer(Jeu *partie, int cote);
+void effectuerRoque(Jeu *partie, int cote);
 
 #endif

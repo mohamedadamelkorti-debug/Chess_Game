@@ -550,42 +550,14 @@ int deplacement(Jeu *partie, int ligne_depart, int colonne_depart, int ligne_arr
         return 0;
     char piece = partie->plateau[ligne_depart][colonne_depart];
     char destination = partie->plateau[ligne_arrivee][colonne_arrivee];
-    int mouvement_valide = 0;
     if (partie->couleur_actuelle == BLANC && !estBlanc(piece))
         return 0;
     if (partie->couleur_actuelle == NOIR && !estNoir(piece))
         return 0;
-    switch (piece)
+    if (!mouvementSecurise(partie, ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee))
     {
-    case 'P':
-    case 'p':
-        mouvement_valide = mouvement_Pion(partie->plateau, ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee);
-        break;
-    case 'R':
-    case 'r':
-        mouvement_valide = mouvement_Tour(partie->plateau, ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee);
-        break;
-    case 'B':
-    case 'b':
-        mouvement_valide = mouvement_Fou(partie->plateau, ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee);
-        break;
-    case 'N':
-    case 'n':
-        mouvement_valide = mouvement_Cavalier(partie->plateau, ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee);
-        break;
-    case 'Q':
-    case 'q':
-        mouvement_valide = mouvement_Dame(partie->plateau, ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee);
-        break;
-    case 'K':
-    case 'k':
-        mouvement_valide = mouvement_Roi(partie->plateau, ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee);
-        break;
-    default:
         return 0;
     }
-    if (!mouvement_valide)
-        return 0;
     if (piece == 'K')
     {
         partie->deplaceRoi_blanc = 1;
@@ -654,6 +626,154 @@ int estAttaque(char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU],
         }
     }
     return 0;
+}
+
+int check(Jeu *partie, int couleur)
+{
+    int i, j, z, w;
+    if (couleur != BLANC && couleur != NOIR)
+        return 0;
+    if (couleur == BLANC)
+    {
+        for (i = 0; i < TAILLE_PLATEAU; i++)
+        {
+
+            for (j = 0; j < TAILLE_PLATEAU; j++)
+            {
+                if (partie->plateau[i][j] == 'K')
+                {
+                    break;
+                }
+            }
+            if (partie->plateau[i][j] == 'K')
+            {
+                break;
+            }
+        }
+    }
+    else if (couleur == NOIR)
+    {
+        for (i = 0; i < TAILLE_PLATEAU; i++)
+        {
+
+            for (j = 0; j < TAILLE_PLATEAU; j++)
+            {
+                if (partie->plateau[i][j] == 'k')
+                {
+                    break;
+                }
+            }
+            if (partie->plateau[i][j] == 'k')
+            {
+                break;
+            }
+        }
+    }
+    if (i == TAILLE_PLATEAU)
+    {
+        return 0;
+    }
+    for (z = 0; z < TAILLE_PLATEAU; z++)
+    {
+        for (w = 0; w < TAILLE_PLATEAU; w++)
+        {
+            if (estAttaque(partie->plateau, z, w, i, j, couleur) != 0)
+            {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+int mouvementSecurise(Jeu *partie,
+                      int ligne_depart, int colonne_depart,
+                      int ligne_arrivee, int colonne_arrivee)
+{
+    if (!estInclu(ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee))
+        return 0;
+    char piece = partie->plateau[ligne_depart][colonne_depart];
+    char destination = partie->plateau[ligne_arrivee][colonne_arrivee];
+    if (destination == 'K' || destination == 'k')
+        return 0;
+    int couleur = partie->couleur_actuelle;
+    int mouvement_valide = 0;
+    if (partie->couleur_actuelle == BLANC && !estBlanc(piece))
+        return 0;
+    if (partie->couleur_actuelle == NOIR && !estNoir(piece))
+        return 0;
+    switch (piece)
+    {
+    case 'P':
+    case 'p':
+        mouvement_valide = mouvement_Pion(partie->plateau, ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee);
+        break;
+    case 'R':
+    case 'r':
+        mouvement_valide = mouvement_Tour(partie->plateau, ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee);
+        break;
+    case 'B':
+    case 'b':
+        mouvement_valide = mouvement_Fou(partie->plateau, ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee);
+        break;
+    case 'N':
+    case 'n':
+        mouvement_valide = mouvement_Cavalier(partie->plateau, ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee);
+        break;
+    case 'Q':
+    case 'q':
+        mouvement_valide = mouvement_Dame(partie->plateau, ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee);
+        break;
+    case 'K':
+    case 'k':
+        mouvement_valide = mouvement_Roi(partie->plateau, ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee);
+        break;
+    default:
+        return 0;
+    }
+    if (!mouvement_valide)
+        return 0;
+    partie->plateau[ligne_arrivee][colonne_arrivee] = piece;
+    partie->plateau[ligne_depart][colonne_depart] = CASE_VIDE;
+    int enEchec = check(partie, couleur);
+    partie->plateau[ligne_depart][colonne_depart] = piece;
+    partie->plateau[ligne_arrivee][colonne_arrivee] = destination;
+    return !enEchec;
+}
+
+int echecEtMat(Jeu *partie, int couleur)
+{
+    int i, j, z, w;
+    if (couleur != BLANC && couleur != NOIR)
+        return 0;
+    if (check(partie, couleur))
+    {
+        for (i = 0; i < TAILLE_PLATEAU; i++)
+        {
+            for (j = 0; j < TAILLE_PLATEAU; j++)
+            {
+                if (couleur == BLANC && !estBlanc(partie->plateau[i][j]))
+                    continue;
+                if (couleur == NOIR && !estNoir(partie->plateau[i][j]))
+                    continue;
+                for (z = 0; z < TAILLE_PLATEAU; z++)
+                {
+                    for (w = 0; w < TAILLE_PLATEAU; w++)
+                    {
+                        if (mouvementSecurise(partie, i, j, z, w))
+                        {
+                            return 0;
+                        }
+                    }
+                }
+            }
+        }
+        return 1;
+    }
+    else
+    {
+        return 0;
+    }
 }
 
 int peutRoquer(Jeu *partie, int cote)
@@ -808,5 +928,59 @@ int peutRoquer(Jeu *partie, int cote)
             }
         }
     }
+    if (check(partie, partie->couleur_actuelle))
+    {
+        return 0;
+    }
     return 1;
+}
+
+void effectuerRoque(Jeu *partie, int cote)
+{
+    if (peutRoquer(partie, cote))
+    {
+        if (cote == ROI)
+        {
+            if (partie->couleur_actuelle == BLANC)
+            {
+                partie->plateau[7][4] = CASE_VIDE;
+                partie->plateau[7][6] = 'K';
+                partie->plateau[7][7] = CASE_VIDE;
+                partie->plateau[7][5] = 'R';
+                partie->deplaceRoi_blanc = 1;
+                partie->deplaceTour_blancRoi = 1;
+            }
+            else if (partie->couleur_actuelle == NOIR)
+            {
+                partie->plateau[0][4] = CASE_VIDE;
+                partie->plateau[0][6] = 'k';
+                partie->plateau[0][7] = CASE_VIDE;
+                partie->plateau[0][5] = 'r';
+                partie->deplaceRoi_noir = 1;
+                partie->deplaceTour_noirRoi = 1;
+            }
+        }
+        else if (cote == DAME)
+        {
+            if (partie->couleur_actuelle == BLANC)
+            {
+                partie->plateau[7][4] = CASE_VIDE;
+                partie->plateau[7][2] = 'K';
+                partie->plateau[7][0] = CASE_VIDE;
+                partie->plateau[7][3] = 'R';
+                partie->deplaceRoi_blanc = 1;
+                partie->deplaceTour_blancDame = 1;
+            }
+            else if (partie->couleur_actuelle == NOIR)
+            {
+                partie->plateau[0][4] = CASE_VIDE;
+                partie->plateau[0][2] = 'k';
+                partie->plateau[0][0] = CASE_VIDE;
+                partie->plateau[0][3] = 'r';
+                partie->deplaceRoi_noir = 1;
+                partie->deplaceTour_noirDame = 1;
+            }
+        }
+        partie->couleur_actuelle *= -1;
+    }
 }
