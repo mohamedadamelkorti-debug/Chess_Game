@@ -73,6 +73,7 @@ int mouvementSecurise(Jeu *partie,
                       int ligne_depart, int colonne_depart,
                       int ligne_arrivee, int colonne_arrivee);
 int echecEtMat(Jeu *partie, int couleur);
+int pat(Jeu *partie, int couleur);
 int peutRoquer(Jeu *partie, int cote);
 void effectuerRoque(Jeu *partie, int cote);
 

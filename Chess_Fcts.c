@@ -67,7 +67,6 @@ void intialisation_jeu(Jeu *partie)
     partie->score_noir = 0;
     initialiser_plateau(partie->plateau);
     printf("======= Jeu Echecs =======\n");
-    afficher_plateau(partie->plateau);
 }
 /* Etape 3 : Ensemble des tests */
 int estPiece(char piece)
@@ -773,6 +772,43 @@ int echecEtMat(Jeu *partie, int couleur)
     else
     {
         return 0;
+    }
+}
+
+int pat(Jeu *partie, int couleur)
+{
+    int i, j, z, w;
+    if (couleur != BLANC && couleur != NOIR)
+        return 0;
+    if (couleur != partie->couleur_actuelle)
+        return 0;
+    if (check(partie, couleur))
+    {
+        return 0;
+    }
+    else
+    {
+        for (i = 0; i < TAILLE_PLATEAU; i++)
+        {
+            for (j = 0; j < TAILLE_PLATEAU; j++)
+            {
+                if (couleur == BLANC && !estBlanc(partie->plateau[i][j]))
+                    continue;
+                if (couleur == NOIR && !estNoir(partie->plateau[i][j]))
+                    continue;
+                for (z = 0; z < TAILLE_PLATEAU; z++)
+                {
+                    for (w = 0; w < TAILLE_PLATEAU; w++)
+                    {
+                        if (mouvementSecurise(partie, i, j, z, w))
+                        {
+                            return 0;
+                        }
+                    }
+                }
+            }
+        }
+        return 1;
     }
 }
 
