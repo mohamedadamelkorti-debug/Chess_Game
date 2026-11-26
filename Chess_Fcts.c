@@ -55,8 +55,10 @@ void afficher_plateau(char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU])
     printf("     a b c d e f g h\n\n");
 }
 
-void intialisation_jeu(Jeu *partie)
+void intialiser_jeu(Jeu *partie)
 {
+    if (partie == NULL)
+        return;
     partie->deplaceRoi_blanc = 0;
     partie->deplaceRoi_noir = 0;
     partie->deplaceTour_blancDame = 0;
@@ -66,7 +68,6 @@ void intialisation_jeu(Jeu *partie)
     partie->score_blanc = 0;
     partie->score_noir = 0;
     initialiser_plateau(partie->plateau);
-    printf("======= Jeu Echecs =======\n");
 }
 /* Etape 3 : Ensemble des tests */
 int estPiece(char piece)
@@ -629,54 +630,31 @@ int estAttaque(char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU],
 
 int check(Jeu *partie, int couleur)
 {
-    int i, j, z, w;
-    if (couleur != BLANC && couleur != NOIR)
+    int ligne_roi = -1, colonne_roi = -1;
+    if (partie == NULL || (couleur != BLANC && couleur != NOIR))
         return 0;
-    if (couleur == BLANC)
+    char roi = (couleur == BLANC) ? 'K' : 'k';
+    for (int i = 0; i < TAILLE_PLATEAU; i++)
     {
-        for (i = 0; i < TAILLE_PLATEAU; i++)
+        for (int j = 0; j < TAILLE_PLATEAU; j++)
         {
-
-            for (j = 0; j < TAILLE_PLATEAU; j++)
+            if (partie->plateau[i][j] == roi)
             {
-                if (partie->plateau[i][j] == 'K')
-                {
-                    break;
-                }
-            }
-            if (partie->plateau[i][j] == 'K')
-            {
+                ligne_roi = i;
+                colonne_roi = j;
                 break;
             }
         }
+        if (ligne_roi != -1)
+            break;
     }
-    else if (couleur == NOIR)
-    {
-        for (i = 0; i < TAILLE_PLATEAU; i++)
-        {
-
-            for (j = 0; j < TAILLE_PLATEAU; j++)
-            {
-                if (partie->plateau[i][j] == 'k')
-                {
-                    break;
-                }
-            }
-            if (partie->plateau[i][j] == 'k')
-            {
-                break;
-            }
-        }
-    }
-    if (i == TAILLE_PLATEAU)
-    {
+    if (ligne_roi == -1)
         return 0;
-    }
-    for (z = 0; z < TAILLE_PLATEAU; z++)
+    for (int i = 0; i < TAILLE_PLATEAU; i++)
     {
-        for (w = 0; w < TAILLE_PLATEAU; w++)
+        for (int j = 0; j < TAILLE_PLATEAU; j++)
         {
-            if (estAttaque(partie->plateau, z, w, i, j, couleur) != 0)
+            if (estAttaque(partie->plateau, i, j, ligne_roi, colonne_roi, couleur) != 0)
             {
                 return 1;
             }
