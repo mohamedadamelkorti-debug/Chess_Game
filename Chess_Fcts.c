@@ -554,6 +554,24 @@ int deplacement(Jeu *partie, int ligne_depart, int colonne_depart, int ligne_arr
         return 0;
     if (partie->couleur_actuelle == NOIR && !estNoir(piece))
         return 0;
+    if ((piece == 'K' || piece == 'k') &&
+        ligne_arrivee == ligne_depart &&
+        abs(colonne_arrivee - colonne_depart) == 2)
+    {
+        int cote;
+        if (colonne_arrivee == 6)
+            cote = ROI;
+        else if (colonne_arrivee == 2)
+            cote = DAME;
+        else
+            return 0;
+        if (peutRoquer(partie, cote))
+        {
+            effectuerRoque(partie, cote);
+            return 1;
+        }
+        return 0;
+    }
     if (!mouvementSecurise(partie, ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee))
     {
         return 0;
@@ -584,6 +602,20 @@ int deplacement(Jeu *partie, int ligne_depart, int colonne_depart, int ligne_arr
     }
     if (estPiece(destination))
         capturementScore(partie, destination);
+    if (destination == 'R')
+    {
+        if (ligne_arrivee == 7 && colonne_arrivee == 7)
+            partie->deplaceTour_blancRoi = 1;
+        else if (ligne_arrivee == 7 && colonne_arrivee == 0)
+            partie->deplaceTour_blancDame = 1;
+    }
+    else if (destination == 'r')
+    {
+        if (ligne_arrivee == 0 && colonne_arrivee == 7)
+            partie->deplaceTour_noirRoi = 1;
+        else if (ligne_arrivee == 0 && colonne_arrivee == 0)
+            partie->deplaceTour_noirDame = 1;
+    }
     partie->plateau[ligne_arrivee][colonne_arrivee] = piece;
     partie->plateau[ligne_depart][colonne_depart] = CASE_VIDE;
     partie->couleur_actuelle *= -1;
@@ -915,7 +947,6 @@ int peutRoquer(Jeu *partie, int cote)
             {
                 return 0;
             }
-
             if (partie->plateau[0][0] != 'r')
             {
                 return 0;
