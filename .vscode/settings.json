@@ -1,6 +1,8 @@
 {
     "terminal.integrated.defaultProfile.windows": "PowerShell",
+    "code-runner.runInTerminal": true,
+    "code-runner.fileDirectoryAsCwd": true,
     "code-runner.executorMap": {
-        "c": "cd $dir && gcc FPC.c Chess_Fcts.c -o Chess_Game.exe && .\\Chess_Game.exe"
+        "c": "& \"C:\\msys64\\ucrt64\\bin\\gcc.exe\" FPC.c Chess_Fcts.c -o Chess.exe -I\"C:\\msys64\\ucrt64\\include\" -L\"C:\\msys64\\ucrt64\\lib\" -lraylib -lopengl32 -lgdi32 -lwinmm; if ($LASTEXITCODE -eq 0) { .\\Chess.exe }"
     }
 }

@@ -38,24 +38,7 @@ void initialiser_plateau(char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU])
     }
 }
 
-void afficher_plateau(char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU])
-{
-    int ligne, colonne;
-    printf("\n");
-    printf("     a b c d e f g h\n");
-    for (ligne = 0; ligne < TAILLE_PLATEAU; ligne++)
-    {
-        printf(" %d | ", 8 - ligne);
-        for (colonne = 0; colonne < TAILLE_PLATEAU; colonne++)
-        {
-            printf("%c ", plateau[ligne][colonne]);
-        }
-        printf("| %d\n", 8 - ligne);
-    }
-    printf("     a b c d e f g h\n\n");
-}
-
-void intialiser_jeu(Jeu *partie)
+void initialiser_jeu(Jeu *partie)
 {
     if (partie == NULL)
         return;
@@ -67,8 +50,64 @@ void intialiser_jeu(Jeu *partie)
     partie->deplaceTour_noirRoi = 0;
     partie->score_blanc = 0;
     partie->score_noir = 0;
+    partie->promotionRequired = 0;
+    partie->promotionEnCours = 0;
+    partie->priseEnPassantPossible = 0;
+    partie->couleur_actuelle = BLANC;
     initialiser_plateau(partie->plateau);
 }
+
+int lancer_partie(Jeu *partie, Compteur *compte)
+{
+    if (partie->promotionEnCours)
+    {
+        char choix = recevoir_promotion(partie);
+        if (choix == '\0')
+            return EN_ATTENTE;
+        if (!promouvoirPion(partie,
+                            partie->positionPromotion.ligne,
+                            partie->positionPromotion.colonne,
+                            choix))
+            return EN_ATTENTE;
+        partie->promotionRequired = 0;
+        partie->promotionEnCours = 0;
+        return EN_ATTENTE;
+    }
+    if (echecEtMat(partie, partie->couleur_actuelle))
+    {
+        return -partie->couleur_actuelle;
+    }
+    if (pat(partie, partie->couleur_actuelle) ||
+        materielInsuffisant(partie, compte))
+    {
+        return NULLE;
+    }
+    Position positionDebut, positionArrivee;
+    int tst = recevoir_deplacement(&positionDebut, &positionArrivee);
+    if (tst == 1)
+    {
+        if (!deplacement(partie,
+                         positionDebut.ligne, positionDebut.colonne,
+                         positionArrivee.ligne, positionArrivee.colonne))
+        {
+            return EN_ATTENTE;
+        }
+    }
+    else if (tst == 0)
+    {
+        return QUITTER;
+    }
+    else if (tst == EN_ATTENTE)
+    {
+        return EN_ATTENTE;
+    }
+    else
+    {
+        return ERREUR;
+    }
+    return EN_ATTENTE;
+}
+
 /* Etape 3 : Ensemble des tests */
 int estPiece(char piece)
 {
@@ -118,13 +157,73 @@ int estInclu(
     return 1;
 }
 
+void scanner(Jeu *partie, Compteur *compte)
+{
+    int i, j;
+    compte->comptDame_Noir = 0;
+    compte->comptTour_Noir = 0;
+    compte->comptFou_Noir = 0;
+    compte->comptCavalier_Noir = 0;
+    compte->comptPion_Noir = 0;
+    compte->comptDame_Blanc = 0;
+    compte->comptTour_Blanc = 0;
+    compte->comptFou_Blanc = 0;
+    compte->comptCavalier_Blanc = 0;
+    compte->comptPion_Blanc = 0;
+    for (i = 0; i < TAILLE_PLATEAU; i++)
+    {
+        for (j = 0; j < TAILLE_PLATEAU; j++)
+        {
+            if (estPiece(partie->plateau[i][j]))
+            {
+                switch (partie->plateau[i][j])
+                {
+                case 'P':
+                case 'p':
+                    (estNoir(partie->plateau[i][j])) ? compte->comptPion_Noir++ : compte->comptPion_Blanc++;
+                    break;
+                case 'R':
+                case 'r':
+                    (estNoir(partie->plateau[i][j])) ? compte->comptTour_Noir++ : compte->comptTour_Blanc++;
+                    break;
+                case 'B':
+                case 'b':
+                    (estNoir(partie->plateau[i][j])) ? compte->comptFou_Noir++ : compte->comptFou_Blanc++;
+                    if (compte->comptFou_Noir == 1)
+                    {
+                        compte->fouNoir_pst.ligne = i;
+                        compte->fouNoir_pst.colonne = j;
+                    }
+                    if (compte->comptFou_Blanc == 1)
+                    {
+                        compte->fouBlanc_pst.ligne = i;
+                        compte->fouBlanc_pst.colonne = j;
+                    }
+                    break;
+                case 'N':
+                case 'n':
+                    (estNoir(partie->plateau[i][j])) ? compte->comptCavalier_Noir++ : compte->comptCavalier_Blanc++;
+                    break;
+                case 'Q':
+                case 'q':
+                    (estNoir(partie->plateau[i][j])) ? compte->comptDame_Noir++ : compte->comptDame_Blanc++;
+                    break;
+                default:
+                    break;
+                }
+            }
+        }
+    }
+}
+
 /* Etape 4 : Ensemble des mouvements des pieces */
 int mouvement_Pion(
     char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU],
     int ligne_depart,
     int colonne_depart,
     int ligne_arrivee,
-    int colonne_arrivee)
+    int colonne_arrivee,
+    Jeu *partie)
 {
     char pion, destination;
     int direction, ligne_initiale;
@@ -175,6 +274,21 @@ int mouvement_Pion(
     {
         if ((pion == 'P' && estNoir(destination)) ||
             (pion == 'p' && estBlanc(destination)))
+        {
+            return 1;
+        }
+    }
+    if (partie->priseEnPassantPossible &&
+        destination == CASE_VIDE &&
+        colonne_arrivee != colonne_depart &&
+        ligne_arrivee == ligne_depart + direction &&
+        partie->positionPionEnPassant.ligne == ligne_depart &&
+        partie->positionPionEnPassant.colonne == colonne_arrivee)
+    {
+        char pion_capture = plateau[ligne_depart][colonne_arrivee];
+
+        if ((pion == 'P' && pion_capture == 'p') ||
+            (pion == 'p' && pion_capture == 'P'))
         {
             return 1;
         }
@@ -539,14 +653,11 @@ void capturementScore(Jeu *partie, char piece)
     }
 }
 
-void afficher_scores(Jeu *partie)
-{
-    printf("======= Scores =======\n   Blanc : %d points\n   Noir : %d point\n======================\n", partie->score_blanc, partie->score_noir);
-}
-
 int deplacement(Jeu *partie, int ligne_depart, int colonne_depart, int ligne_arrivee, int colonne_arrivee)
 {
     if (!estInclu(ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee))
+        return 0;
+    if (partie->promotionRequired)
         return 0;
     char piece = partie->plateau[ligne_depart][colonne_depart];
     char destination = partie->plateau[ligne_arrivee][colonne_arrivee];
@@ -567,6 +678,7 @@ int deplacement(Jeu *partie, int ligne_depart, int colonne_depart, int ligne_arr
             return 0;
         if (peutRoquer(partie, cote))
         {
+            partie->priseEnPassantPossible = 0;
             effectuerRoque(partie, cote);
             return 1;
         }
@@ -576,6 +688,17 @@ int deplacement(Jeu *partie, int ligne_depart, int colonne_depart, int ligne_arr
     {
         return 0;
     }
+    int prise_en_passant = 0;
+    if ((piece == 'P' || piece == 'p') &&
+        destination == CASE_VIDE &&
+        colonne_depart != colonne_arrivee &&
+        partie->priseEnPassantPossible &&
+        partie->positionPionEnPassant.ligne == ligne_depart &&
+        partie->positionPionEnPassant.colonne == colonne_arrivee)
+    {
+        prise_en_passant = 1;
+    }
+    partie->priseEnPassantPossible = 0;
     if (piece == 'K')
     {
         partie->deplaceRoi_blanc = 1;
@@ -600,8 +723,16 @@ int deplacement(Jeu *partie, int ligne_depart, int colonne_depart, int ligne_arr
     {
         partie->deplaceTour_noirDame = 1;
     }
-    if (estPiece(destination))
+    if (prise_en_passant)
+    {
+        char pion_capture = partie->plateau[ligne_depart][colonne_arrivee];
+        capturementScore(partie, pion_capture);
+        partie->plateau[ligne_depart][colonne_arrivee] = CASE_VIDE;
+    }
+    else if (estPiece(destination))
+    {
         capturementScore(partie, destination);
+    }
     if (destination == 'R')
     {
         if (ligne_arrivee == 7 && colonne_arrivee == 7)
@@ -615,6 +746,20 @@ int deplacement(Jeu *partie, int ligne_depart, int colonne_depart, int ligne_arr
             partie->deplaceTour_noirRoi = 1;
         else if (ligne_arrivee == 0 && colonne_arrivee == 0)
             partie->deplaceTour_noirDame = 1;
+    }
+    if ((piece == 'P' && ligne_arrivee == 0) ||
+        (piece == 'p' && ligne_arrivee == 7))
+    {
+        partie->promotionRequired = 1;
+        partie->positionPromotion.ligne = ligne_arrivee;
+        partie->positionPromotion.colonne = colonne_arrivee;
+        partie->promotionEnCours = 1;
+    }
+    if ((piece == 'P' || piece == 'p') && abs(ligne_arrivee - ligne_depart) == 2)
+    {
+        partie->priseEnPassantPossible = 1;
+        partie->positionPionEnPassant.ligne = ligne_arrivee;
+        partie->positionPionEnPassant.colonne = colonne_arrivee;
     }
     partie->plateau[ligne_arrivee][colonne_arrivee] = piece;
     partie->plateau[ligne_depart][colonne_depart] = CASE_VIDE;
@@ -632,7 +777,8 @@ int estAttaque(char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU],
     if (couleur_adversaire == BLANC && estNoir(plateau[ligne_depart][colonne_depart]))
     {
         if (((ligne_arrivee == ligne_depart + 1 &&
-              abs(colonne_arrivee - colonne_depart) == 1)) ||
+              abs(colonne_arrivee - colonne_depart) == 1) &&
+             plateau[ligne_depart][colonne_depart] == 'p') ||
             mouvement_Tour(plateau, ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee) ||
             mouvement_Fou(plateau, ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee) ||
             mouvement_Cavalier(plateau, ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee) ||
@@ -646,7 +792,8 @@ int estAttaque(char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU],
     else if (couleur_adversaire == NOIR && estBlanc(plateau[ligne_depart][colonne_depart]))
     {
         if (((ligne_arrivee == ligne_depart - 1 &&
-              abs(colonne_arrivee - colonne_depart) == 1)) ||
+              abs(colonne_arrivee - colonne_depart) == 1) &&
+             plateau[ligne_depart][colonne_depart] == 'P') ||
             mouvement_Tour(plateau, ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee) ||
             mouvement_Fou(plateau, ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee) ||
             mouvement_Cavalier(plateau, ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee) ||
@@ -715,7 +862,7 @@ int mouvementSecurise(Jeu *partie,
     {
     case 'P':
     case 'p':
-        mouvement_valide = mouvement_Pion(partie->plateau, ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee);
+        mouvement_valide = mouvement_Pion(partie->plateau, ligne_depart, colonne_depart, ligne_arrivee, colonne_arrivee, partie);
         break;
     case 'R':
     case 'r':
@@ -742,11 +889,32 @@ int mouvementSecurise(Jeu *partie,
     }
     if (!mouvement_valide)
         return 0;
+    int prise_en_passant = 0;
+    char pion_capture = CASE_VIDE;
+    if ((piece == 'P' || piece == 'p') &&
+        destination == CASE_VIDE &&
+        colonne_depart != colonne_arrivee &&
+        partie->priseEnPassantPossible &&
+        partie->positionPionEnPassant.ligne == ligne_depart &&
+        partie->positionPionEnPassant.colonne == colonne_arrivee)
+    {
+        pion_capture = partie->plateau[ligne_depart][colonne_arrivee];
+        if ((piece == 'P' && pion_capture == 'p') ||
+            (piece == 'p' && pion_capture == 'P'))
+        {
+            prise_en_passant = 1;
+            partie->plateau[ligne_depart][colonne_arrivee] = CASE_VIDE;
+        }
+    }
     partie->plateau[ligne_arrivee][colonne_arrivee] = piece;
     partie->plateau[ligne_depart][colonne_depart] = CASE_VIDE;
     int enEchec = check(partie, couleur);
     partie->plateau[ligne_depart][colonne_depart] = piece;
     partie->plateau[ligne_arrivee][colonne_arrivee] = destination;
+    if (prise_en_passant)
+    {
+        partie->plateau[ligne_depart][colonne_arrivee] = pion_capture;
+    }
     return !enEchec;
 }
 
@@ -822,6 +990,44 @@ int pat(Jeu *partie, int couleur)
     }
 }
 
+int materielInsuffisant(Jeu *partie, Compteur *compte)
+{
+    scanner(partie, compte);
+    if (compte->comptDame_Noir == 0 &&
+        compte->comptTour_Noir == 0 &&
+        compte->comptPion_Noir == 0 &&
+        compte->comptDame_Blanc == 0 &&
+        compte->comptTour_Blanc == 0 &&
+        compte->comptPion_Blanc == 0)
+    {
+        if (compte->comptFou_Noir == 0 &&
+            compte->comptCavalier_Noir == 0 &&
+            compte->comptFou_Blanc == 0 &&
+            compte->comptCavalier_Blanc == 0)
+            return 1;
+        if (((compte->comptFou_Noir == 1 &&
+              compte->comptFou_Blanc == 0) ||
+             (compte->comptFou_Noir == 0 &&
+              compte->comptFou_Blanc == 1)) &&
+            compte->comptCavalier_Noir == 0 &&
+            compte->comptCavalier_Blanc == 0)
+            return 1;
+        if (((compte->comptCavalier_Blanc == 1 &&
+              compte->comptCavalier_Noir == 0) ||
+             (compte->comptCavalier_Blanc == 0 &&
+              compte->comptCavalier_Noir == 1)) &&
+            compte->comptFou_Blanc == 0 &&
+            compte->comptFou_Noir == 0)
+            return 1;
+        if (compte->comptFou_Noir == 1 &&
+            compte->comptFou_Blanc == 1 &&
+            (compte->fouNoir_pst.ligne + compte->fouNoir_pst.colonne) % 2 == (compte->fouBlanc_pst.ligne + compte->fouBlanc_pst.colonne) % 2 &&
+            compte->comptCavalier_Noir == 0 &&
+            compte->comptCavalier_Blanc == 0)
+            return 1;
+    }
+    return 0;
+}
 int peutRoquer(Jeu *partie, int cote)
 {
     int i, j, z;
@@ -1028,4 +1234,53 @@ void effectuerRoque(Jeu *partie, int cote)
         }
         partie->couleur_actuelle *= -1;
     }
+}
+
+int promouvoirPion(Jeu *partie, int ligne, int colonne, char choix)
+{
+    if ((ligne < 0 || ligne >= TAILLE_PLATEAU) ||
+        (colonne < 0 || colonne >= TAILLE_PLATEAU))
+        return 0;
+    if (partie->promotionRequired == 0)
+        return 0;
+    if ((partie->plateau[ligne][colonne] != 'p' &&
+         partie->plateau[ligne][colonne] != 'P') ||
+        (ligne != 0 && ligne != 7))
+        return 0;
+    if ((choix != 'Q' && choix != 'q') &&
+        (choix != 'N' && choix != 'n') &&
+        (choix != 'B' && choix != 'b') &&
+        (choix != 'R' && choix != 'r'))
+        return 0;
+    if ((partie->plateau[ligne][colonne] == 'p' && choix >= 'A' && choix <= 'Z') ||
+        (partie->plateau[ligne][colonne] == 'P' && choix >= 'a' && choix <= 'z'))
+        return 0;
+    if ((partie->plateau[ligne][colonne] == 'p' && ligne != 7) ||
+        (partie->plateau[ligne][colonne] == 'P' && ligne != 0))
+        return 0;
+    partie->plateau[ligne][colonne] = choix;
+    partie->promotionRequired = 0;
+    return 1;
+}
+
+void afficher_scores(Jeu *partie)
+{
+    printf("======= Scores =======\n   Blanc : %d points\n   Noir : %d point\n======================\n", partie->score_blanc, partie->score_noir);
+}
+
+void afficher_plateau(char plateau[TAILLE_PLATEAU][TAILLE_PLATEAU])
+{
+    int ligne, colonne;
+    printf("\n");
+    printf("     a b c d e f g h\n");
+    for (ligne = 0; ligne < TAILLE_PLATEAU; ligne++)
+    {
+        printf(" %d | ", 8 - ligne);
+        for (colonne = 0; colonne < TAILLE_PLATEAU; colonne++)
+        {
+            printf("%c ", plateau[ligne][colonne]);
+        }
+        printf("| %d\n", 8 - ligne);
+    }
+    printf("     a b c d e f g h\n\n");
 }
