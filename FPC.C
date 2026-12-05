@@ -375,6 +375,34 @@ int main(void)
                         }
                     }
                 }
+
+                Color couleurRoque = {70, 70, 70, 220};
+                Rectangle sourceRoi = {0, 0, (float)roi_blanc.width, (float)roi_blanc.height};
+                Rectangle sourceTour = {0, 0, (float)tour_blanche.width, (float)tour_blanche.height};
+
+                if (peutRoquer(partie, ROI))
+                {
+                    int x = offsetX + 6 * 80 + 18;
+                    int y = offsetY + positionSelection.ligne * 80 + 28;
+                    DrawTexturePro(roi_blanc, sourceRoi,
+                                   (Rectangle){x, y, 20, 24},
+                                   (Vector2){0, 0}, 0, couleurRoque);
+                    DrawTexturePro(tour_blanche, sourceTour,
+                                   (Rectangle){x + 24, y, 20, 24},
+                                   (Vector2){0, 0}, 0, couleurRoque);
+                }
+
+                if (peutRoquer(partie, DAME))
+                {
+                    int x = offsetX + 2 * 80 + 18;
+                    int y = offsetY + positionSelection.ligne * 80 + 28;
+                    DrawTexturePro(roi_blanc, sourceRoi,
+                                   (Rectangle){x, y, 20, 24},
+                                   (Vector2){0, 0}, 0, couleurRoque);
+                    DrawTexturePro(tour_blanche, sourceTour,
+                                   (Rectangle){x + 24, y, 20, 24},
+                                   (Vector2){0, 0}, 0, couleurRoque);
+                }
             }
 
             DrawRectangle(80, 765, 640, 45, (Color){120, 85, 55, 255});
