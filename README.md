@@ -24,6 +24,7 @@ A two-player chess game written in C with a graphical interface built on [raylib
 ├── FPC.C            # Entry point and raylib interface (menus, rendering, mouse input)
 ├── Chess_Fcts.c     # Game logic (move rules, check, mate, castling, promotion)
 ├── Chess__Fcts.h    # Shared structures, constants and prototypes
+├── Makefile         # Build script (all / run / clean)
 ├── Chess.exe        # Pre-built Windows executable
 ├── Assets/png/      # Piece images
 └── docs/            # Screenshots
@@ -39,7 +40,42 @@ Keep the `Assets/` folder next to `Chess.exe`, then launch `Chess.exe`.
 
 ### Build from source
 
-Requires a C compiler and [raylib](https://github.com/raysan5/raylib/releases).
+Requires a C compiler, `make` and [raylib](https://github.com/raysan5/raylib/releases).
+
+#### Using the Makefile (Windows, MSYS2)
+
+The provided `Makefile` is set up for [MSYS2](https://www.msys2.org/) with the **UCRT64** toolchain.
+
+1. Install MSYS2, then open the **MSYS2 UCRT64** terminal and install the dependencies:
+
+   ```bash
+   pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-raylib make
+   ```
+
+2. From the project root, build and run:
+
+   ```bash
+   make          # build Chess.exe
+   make run      # build (if needed) and launch the game
+   make clean    # remove Chess.exe
+   ```
+
+| Target       | Description                                            |
+|--------------|--------------------------------------------------------|
+| `make` / `make all` | Compile `FPC.c` and `Chess_Fcts.c` into `Chess.exe` |
+| `make run`   | Build if needed, then run `Chess.exe`                  |
+| `make clean` | Delete the generated executable                        |
+
+The build uses `-Wall -Wextra` and links against `raylib`, `opengl32`, `gdi32` and `winmm`. It is rebuilt automatically whenever a source file or `Chess__Fcts.h` changes.
+
+> **Note:** the `Makefile` expects MSYS2 to be installed in `C:/msys64`. If it lives elsewhere, edit the include and library paths at the top of the file:
+>
+> ```make
+> CFLAGS  = -Wall -Wextra -I"C:/msys64/ucrt64/include"
+> LDFLAGS = -L"C:/msys64/ucrt64/lib" -lraylib -lopengl32 -lgdi32 -lwinmm
+> ```
+
+#### Manual build
 
 ```bash
 # Windows (MinGW)
